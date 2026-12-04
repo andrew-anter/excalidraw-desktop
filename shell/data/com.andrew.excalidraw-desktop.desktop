@@ -2,7 +2,7 @@
 Type=Application
 Name=Excalidraw Desktop
 Comment=Hand-drawn style whiteboard with pen support
-Exec=/home/andrew/.local/bin/excalidraw-desktop
+Exec=excalidraw-desktop
 Icon=com.andrew.excalidraw-desktop
 Terminal=false
 Categories=Graphics;

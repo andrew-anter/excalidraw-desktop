@@ -1,12 +1,14 @@
 # Excalidraw Desktop
 
-A light desktop version of [Excalidraw](https://github.com/excalidraw/excalidraw) for a Linux pen tablet (Dell Venue 10 Pro, Debian 13, GNOME on Wayland).
+A desktop version of [Excalidraw](https://github.com/excalidraw/excalidraw) for Linux. It's an unofficial fork, not made or supported by the Excalidraw team. It works with mouse and keyboard like any desktop app, and adds proper support for pens and touch screens.
 
 It's a small Rust app: a GTK4 window with a WebKitGTK 6.0 webview showing the Excalidraw React component. The built web files are embedded in the binary. It needs no server or network, and has no Electron or Chromium.
 
+Pen and touch were tested on a **Dell Venue 10 Pro 5056** tablet (Intel Atom x5-Z8500, Wacom pen and touch screen) running **Debian 13 (trixie)** with GNOME on Wayland at 125 % scaling. Other devices and distributions should work if they have GTK 4 and WebKitGTK 6.0, but are untested.
+
 ## Why it's built this way
 
-Measured on the tablet with the same scripted pen stroke:
+Measured on the test tablet with the same scripted pen stroke:
 
 | Shell | Drawing frame rate |
 |---|---|
@@ -18,14 +20,14 @@ Measured on the tablet with the same scripted pen stroke:
 - GTK3 can't do fractional scaling. At 125 % it renders the webview at 2x and copies every frame on the CPU. Tauri is GTK3-only ([tauri#7335](https://github.com/tauri-apps/tauri/issues/7335)).
 - WebKitGTK reports stylus input as a mouse (`pointerType: "mouse"`, pressure 0.5), so Excalidraw never detects the pen.
 
-## How the pen works (`shell/src/pen.rs`)
+## How pen and touch work (`shell/src/pen.rs`)
 
 - Stylus events are caught from GDK before WebKit sees them, and re-sent into the page as real `pointerType: "pen"` events with pressure. Excalidraw's pen mode and pressure-sensitive strokes work.
 - **Native ink:** with the pencil tool, the live stroke is drawn by GTK4 in a transparent layer over the webview (`shell/src/ink.rs`). It uses a Rust port of `perfect-freehand` 1.2.0 (`shell/src/freehand.rs`), the library and options Excalidraw uses, so it looks identical. At pen-up the whole stroke goes into Excalidraw as a normal element, and the native ink is removed once Excalidraw has painted it.
 - Other tools (shapes, arrows, eraser, panning) send pen moves to the page, merged to one per screen frame.
 - Two-finger pinch zooms the canvas, including while drawing with the pencil in pen mode. WebKit's own whole-page pinch zoom is switched off (`shell/src/main.rs`), and `vite.config.ts` removes the Excalidraw rule that blocks pinch zoom in pen mode.
 
-## Build (on Arch, for the Debian 13 tablet)
+## Build
 
 ```sh
 npm ci
@@ -35,23 +37,26 @@ cargo build --release             # needs webkitgtk-6.0 + gtk4 development files
 cargo test --release              # freehand port vs perfect-freehand reference output
 ```
 
-If `webkitgtk-6.0` isn't installed on the build machine, extract its Arch package into a folder. Point its `.pc` files there and set `PKG_CONFIG_PATH` to that folder's `usr/lib/pkgconfig`.
+Development files: `webkitgtk-6.0 gtk4` on Arch, `libwebkitgtk-6.0-dev libgtk-4-dev` on Debian/Ubuntu.
 
-The binary only needs glibc ≥ 2.35, so it runs on Debian 13 (glibc 2.41). The tablet needs `libwebkitgtk-6.0-4` and `libgtk-4-1`.
+The binary only needs glibc ≥ 2.35, so a build from a newer distro also runs on Debian 13 or Ubuntu 22.04+. At runtime it needs WebKitGTK 6.0 and GTK 4 (`libwebkitgtk-6.0-4 libgtk-4-1` on Debian/Ubuntu).
 
-## Install on the tablet
+## Install
 
 ```sh
-scp shell/target/release/excalidraw-desktop delltablet:.local/bin/
-scp shell/data/com.andrew.excalidraw-desktop.desktop delltablet:.local/share/applications/
-scp shell/data/com.andrew.excalidraw-desktop.svg delltablet:.local/share/icons/hicolor/scalable/apps/
+install -Dm755 shell/target/release/excalidraw-desktop ~/.local/bin/excalidraw-desktop
+install -Dm644 shell/data/com.andrew.excalidraw-desktop.desktop ~/.local/share/applications/com.andrew.excalidraw-desktop.desktop
+install -Dm644 shell/data/com.andrew.excalidraw-desktop.svg ~/.local/share/icons/hicolor/scalable/apps/com.andrew.excalidraw-desktop.svg
 ```
+
+To install on another machine, copy the same three files to the same paths there.
 
 ## Known limits
 
 - Drawings are not saved between runs; use Export.
-- Only the pencil gets native ink. Other tools run at WebKit's ~22 fps.
+- Only the pencil gets native ink. Other tools run at WebKit's own speed (~22 fps on the test tablet).
 - With the pencil active, a pen tap on the toolbar may briefly show a dot.
+- Touchpad pinch doesn't zoom (WebKit's pinch handling is switched off for touch screens and touchpads alike); use Ctrl + scroll.
 
 ## License
 
