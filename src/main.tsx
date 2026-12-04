@@ -4,6 +4,7 @@ import { Excalidraw } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import "@excalidraw/excalidraw/index.css";
 import { FilesSidebar, FilesTrigger, init, onChange } from "./files";
+import { penCursor } from "./cursor";
 
 // The native pen bridge (shell/src/pen.rs) reads the active tool, zoom and
 // stroke style from here to draw live ink exactly like Excalidraw does.
@@ -21,7 +22,10 @@ createRoot(document.getElementById("root")!).render(
           window.excalidrawAPI = api;
           init(api);
         }}
-        onChange={onChange}
+        onChange={(_elements, appState) => {
+          onChange();
+          penCursor(appState);
+        }}
         // The Files tab replaces Open and Save; Export still saves a copy elsewhere.
         UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false } }}
       >
