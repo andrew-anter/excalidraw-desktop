@@ -1,0 +1,16 @@
+[package]
+name = "excalidraw-desktop"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# v4_14: GPU path fills for native ink (tablet has GTK 4.18); also gives the
+# gtk::Accessible that webkit6 0.6.1 needs but doesn't enable
+gtk = { package = "gtk4", version = "0.11", features = ["v4_14"] }
+webkit6 = "0.6"
+include_dir = "0.7"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

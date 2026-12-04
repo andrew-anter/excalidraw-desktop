@@ -1,0 +1,73 @@
+//! GTK4 + WebKitGTK 6.0 shell for Excalidraw.
+//!
+//! GTK4 rather than Tauri: Tauri/wry are GTK3-only, and GTK3 copies every
+//! webview frame through the CPU at 2x size on fractionally scaled screens —
+//! ~17 fps while drawing on the tablet.
+
+mod freehand;
+mod ink;
+mod pen;
+
+use gtk::{gio, glib, prelude::*};
+use include_dir::{include_dir, Dir};
+use webkit6::prelude::*;
+
+static DIST: Dir = include_dir!("$CARGO_MANIFEST_DIR/../dist");
+
+fn mime(path: &str) -> &'static str {
+    match path.rsplit('.').next() {
+        Some("html") => "text/html",
+        Some("js" | "mjs") => "text/javascript",
+        Some("css") => "text/css",
+        Some("json") => "application/json",
+        Some("svg") => "image/svg+xml",
+        Some("png") => "image/png",
+        Some("woff2") => "font/woff2",
+        Some("wasm") => "application/wasm",
+        _ => "application/octet-stream",
+    }
+}
+
+/// Serve the embedded `dist/` build under app://localhost/.
+fn serve(req: &webkit6::URISchemeRequest) {
+    let path = req.path().unwrap_or_default();
+    let path = match path.trim_start_matches('/') {
+        "" => "index.html",
+        p => p,
+    };
+    match DIST.get_file(path) {
+        Some(f) => {
+            let stream = gio::MemoryInputStream::from_bytes(&glib::Bytes::from_static(f.contents()));
+            req.finish(&stream, f.contents().len() as i64, Some(mime(path)));
+        }
+        None => req.finish_error(&mut glib::Error::new(gio::IOErrorEnum::NotFound, path)),
+    }
+}
+
+fn main() -> glib::ExitCode {
+    let app = gtk::Application::new(Some("com.andrew.excalidraw-desktop"), Default::default());
+    app.connect_activate(|app| {
+        let ctx = webkit6::WebContext::default().expect("no default WebContext");
+        ctx.register_uri_scheme("app", serve);
+        if let Some(sec) = ctx.security_manager() {
+            sec.register_uri_scheme_as_secure("app");
+            sec.register_uri_scheme_as_cors_enabled("app");
+        }
+        let wv = webkit6::WebView::builder().web_context(&ctx).build();
+        let ink = ink::InkView::new();
+        pen::install(&wv, &ink);
+        let overlay = gtk::Overlay::builder().child(&wv).build();
+        overlay.add_overlay(&ink);
+        wv.load_uri("app://localhost/");
+        gtk::ApplicationWindow::builder()
+            .application(app)
+            .title("Excalidraw Desktop")
+            .default_width(1280)
+            .default_height(800)
+            .maximized(true)
+            .child(&overlay)
+            .build()
+            .present();
+    });
+    app.run()
+}
