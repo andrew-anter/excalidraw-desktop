@@ -4,6 +4,7 @@
 //! webview frame through the CPU at 2x size on fractionally scaled screens —
 //! ~17 fps while drawing on the tablet.
 
+mod files;
 mod freehand;
 mod ink;
 mod pen;
@@ -35,6 +36,12 @@ fn serve(req: &webkit6::URISchemeRequest) {
         "" => "index.html",
         p => p,
     };
+    if let Some(name) = path.strip_prefix("files/") {
+        return files::handle(req, name);
+    }
+    if path == "settings/folder" {
+        return files::folder(req);
+    }
     match DIST.get_file(path) {
         Some(f) => {
             let stream = gio::MemoryInputStream::from_bytes(&glib::Bytes::from_static(f.contents()));
@@ -67,15 +74,37 @@ fn main() -> glib::ExitCode {
         let overlay = gtk::Overlay::builder().child(&wv).build();
         overlay.add_overlay(&ink);
         wv.load_uri("app://localhost/");
-        gtk::ApplicationWindow::builder()
+        let window = gtk::ApplicationWindow::builder()
             .application(app)
             .title("Excalidraw Desktop")
             .default_width(1280)
             .default_height(800)
             .maximized(true)
             .child(&overlay)
-            .build()
-            .present();
+            .build();
+        // Save pending edits before closing. If that save fails, the window
+        // stays open (the page shows the error) until the user closes it again.
+        let flushed = std::cell::Cell::new(false);
+        window.connect_close_request(move |w| {
+            if flushed.replace(true) {
+                return glib::Propagation::Proceed;
+            }
+            let w = w.clone();
+            wv.call_async_javascript_function(
+                "await window.flushSave?.()",
+                None,
+                None,
+                None,
+                None::<&gio::Cancellable>,
+                move |r| {
+                    if r.is_ok() {
+                        w.close();
+                    }
+                },
+            );
+            glib::Propagation::Stop
+        });
+        window.present();
     });
     app.run()
 }

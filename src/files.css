@@ -1,0 +1,132 @@
+.files-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  overflow-y: auto;
+}
+
+.files-tab button {
+  font: inherit;
+  color: var(--text-primary-color);
+  background: none;
+  border: 0;
+  border-radius: var(--border-radius-lg);
+  cursor: pointer;
+}
+
+.files-tab button:hover {
+  background: var(--button-hover-bg);
+}
+
+.files-tab .files-new {
+  min-height: 2.75rem;
+  border: 1px solid var(--color-primary);
+  color: var(--color-primary);
+}
+
+.files-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.files-list li {
+  display: flex;
+  align-items: stretch;
+  border-radius: var(--border-radius-lg);
+}
+
+.files-list li.current {
+  background: var(--color-primary-light);
+}
+
+.files-tab .files-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0.4rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.files-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.files-time {
+  font-size: 0.75rem;
+  opacity: 0.6;
+}
+
+.files-tab .files-action {
+  width: 2.75rem;
+  flex: none;
+}
+
+.files-heading {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.files-folder {
+  overflow-wrap: anywhere;
+  padding: 0.5rem;
+  border-radius: var(--border-radius-md);
+  background: var(--color-surface-low);
+}
+
+.files-note {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.files-edit {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.5rem;
+}
+
+.files-edit input {
+  font: inherit;
+  min-height: 2.5rem;
+  padding: 0 0.5rem;
+  color: var(--text-primary-color);
+  background: var(--island-bg-color);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--border-radius-md);
+}
+
+.files-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.files-tab .files-buttons button {
+  flex: 1;
+  min-height: 2.5rem;
+  border: 1px solid var(--default-border-color);
+}
+
+.files-tab .files-buttons .files-primary {
+  color: var(--color-on-primary, #fff);
+  background: var(--color-primary);
+}
+
+.files-tab .files-buttons .files-danger {
+  color: #fff;
+  background: var(--color-danger, #db6965);
+}
+
+.files-error {
+  font-size: 0.85rem;
+  color: var(--color-danger-text, #db6965);
+}

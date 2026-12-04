@@ -20,6 +20,10 @@ Measured on the test tablet with the same scripted pen stroke:
 - GTK3 can't do fractional scaling. At 125 % it renders the webview at 2x and copies every frame on the CPU. Tauri is GTK3-only ([tauri#7335](https://github.com/tauri-apps/tauri/issues/7335)).
 - WebKitGTK reports stylus input as a mouse (`pointerType: "mouse"`, pressure 0.5), so Excalidraw never detects the pen.
 
+## Drawings
+
+Drawings are `.excalidraw` files in `~/Documents/Excalidraw` by default (or `~/Excalidraw` without an XDG Documents folder). To use another folder, open the sidebar's Settings tab (gear) and tap **Change folder…**; the choice is kept in `~/.config/excalidraw-desktop/folder`. The open drawing saves itself one second after the last change, and again when the window closes. The **Files** button (top right) opens the sidebar's Files tab: tap a drawing to open it, or create, rename and delete drawings. They are standard Excalidraw files, so excalidraw.com can open them too.
+
 ## How pen and touch work (`shell/src/pen.rs`)
 
 - Stylus events are caught from GDK before WebKit sees them, and re-sent into the page as real `pointerType: "pen"` events with pressure. Excalidraw's pen mode and pressure-sensitive strokes work.
@@ -53,7 +57,6 @@ To install on another machine, copy the same three files to the same paths there
 
 ## Known limits
 
-- Drawings are not saved between runs; use Export.
 - Only the pencil gets native ink. Other tools run at WebKit's own speed (~22 fps on the test tablet).
 - With the pencil active, a pen tap on the toolbar may briefly show a dot.
 - Touchpad pinch doesn't zoom (WebKit's pinch handling is switched off for touch screens and touchpads alike); use Ctrl + scroll.
