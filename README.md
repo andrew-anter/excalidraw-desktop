@@ -23,6 +23,7 @@ Measured on the tablet with the same scripted pen stroke:
 - Stylus events are caught from GDK before WebKit sees them, and re-sent into the page as real `pointerType: "pen"` events with pressure. Excalidraw's pen mode and pressure-sensitive strokes work.
 - **Native ink:** with the pencil tool, the live stroke is drawn by GTK4 in a transparent layer over the webview (`shell/src/ink.rs`). It uses a Rust port of `perfect-freehand` 1.2.0 (`shell/src/freehand.rs`), the library and options Excalidraw uses, so it looks identical. At pen-up the whole stroke goes into Excalidraw as a normal element, and the native ink is removed once Excalidraw has painted it.
 - Other tools (shapes, arrows, eraser, panning) send pen moves to the page, merged to one per screen frame.
+- Two-finger pinch zooms the canvas, including while drawing with the pencil in pen mode. WebKit's own whole-page pinch zoom is switched off (`shell/src/main.rs`), and `vite.config.ts` removes the Excalidraw rule that blocks pinch zoom in pen mode.
 
 ## Build (on Arch, for the Debian 13 tablet)
 

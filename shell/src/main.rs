@@ -54,6 +54,14 @@ fn main() -> glib::ExitCode {
             sec.register_uri_scheme_as_cors_enabled("app");
         }
         let wv = webkit6::WebView::builder().web_context(&ctx).build();
+        // WebKit turns two-finger pinches into whole-page magnification (like
+        // Ctrl +) unless the page cancels touch events, which Excalidraw doesn't.
+        // Mute WebKit's pinch so Excalidraw zooms the canvas from the touches itself.
+        for c in wv.observe_controllers().iter::<glib::Object>().flatten() {
+            if let Ok(z) = c.downcast::<gtk::GestureZoom>() {
+                z.set_propagation_phase(gtk::PropagationPhase::None);
+            }
+        }
         let ink = ink::InkView::new();
         pen::install(&wv, &ink);
         let overlay = gtk::Overlay::builder().child(&wv).build();
