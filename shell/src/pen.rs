@@ -71,6 +71,8 @@ struct PenState {
     /// Style from the previous stroke: lets ink start before the page answers.
     last_style: Option<Style>,
     next_id: u64,
+    /// Page rect (left, top, right, bottom) of the focused text field, if any.
+    editable: Option<[f64; 4]>,
 }
 
 type State = Rc<RefCell<PenState>>;
@@ -95,6 +97,19 @@ const mouse = (kind, el, s, buttons) => el.dispatchEvent(new MouseEvent(kind, {\
   clientX: s.x, clientY: s.y, screenX: s.x, screenY: s.y,\n\
   button: 0, buttons, detail: 1,\n\
 }));\n";
+
+/// Reports the focused text field's rect, so pen presses on it can go to WebKit
+/// natively: synthetic events can't place the caret or select text.
+const EDITABLE_JS: &str = "(() => {\n\
+  const post = () => {\n\
+    const el = document.activeElement;\n\
+    const text = el?.isContentEditable || el?.matches?.('textarea, input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=button],[type=submit])');\n\
+    const r = text ? el.getBoundingClientRect() : null;\n\
+    window.webkit.messageHandlers.penEditable.postMessage(r ? [r.left, r.top, r.right, r.bottom] : []);\n\
+  };\n\
+  for (const ev of ['focusin', 'focusout', 'resize']) addEventListener(ev, post);\n\
+  addEventListener('scroll', post, true);\n\
+})();\n";
 
 /// Returns the Excalidraw state `parse_style` reads ('' before the app is up).
 /// "freedraw" only when the tip-down really started a freedraw element, so a
@@ -377,7 +392,22 @@ pub fn install(wv: &WebView, ink: &InkView) {
         scheduled: false,
         last_style: None,
         next_id: 0,
+        editable: None,
     }));
+    let ucm = wv.user_content_manager().expect("webview without user content manager");
+    ucm.register_script_message_handler("penEditable", None);
+    ucm.add_script(&webkit6::UserScript::new(
+        EDITABLE_JS,
+        webkit6::UserContentInjectedFrames::TopFrame,
+        webkit6::UserScriptInjectionTime::Start,
+        &[],
+        &[],
+    ));
+    let st = state.clone();
+    ucm.connect_script_message_received(Some("penEditable"), move |_, v| {
+        let at = |i| v.object_get_property_at_index(i).map_or(f64::NAN, |n| n.to_double());
+        st.borrow_mut().editable = v.is_array().then(|| [at(0), at(1), at(2), at(3)]).filter(|r| !r[0].is_nan());
+    });
     let ctl = gtk::EventControllerLegacy::new();
     ctl.set_propagation_phase(gtk::PropagationPhase::Capture);
     let (view, ink) = (wv.clone(), ink.clone());
@@ -405,6 +435,16 @@ pub fn install(wv: &WebView, ink: &InkView) {
             _ => ev.axis(gdk::AxisUse::Pressure).unwrap_or(0.5),
         };
         let s = Sample { kind, x, y, p };
+        // Tip down on the focused text field: let WebKit take the whole press
+        // (it is Idle, so its moves and release pass through above) to place
+        // the caret and select text; re-ask for a keyboard dismissed earlier.
+        let on_field = |[l, t, r, b]: [f64; 4]| (l..=r).contains(&x) && (t..=b).contains(&y);
+        if matches!(kind, Kind::Down) && state.borrow().editable.is_some_and(on_field) {
+            if let Some(osk) = view.input_method_context().and_downcast::<crate::osk::OskContext>() {
+                osk.show_keyboard();
+            }
+            return glib::Propagation::Proceed;
+        }
         match kind {
             Kind::Down => on_down(&view, &ink, &state, s),
             Kind::Move => on_move(&view, &ink, &state, s),

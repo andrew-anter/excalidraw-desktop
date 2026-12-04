@@ -7,7 +7,9 @@
 mod files;
 mod freehand;
 mod ink;
+mod osk;
 mod pen;
+mod textsel;
 
 use gtk::{gio, glib, prelude::*};
 use include_dir::{include_dir, Dir};
@@ -69,8 +71,10 @@ fn main() -> glib::ExitCode {
                 z.set_propagation_phase(gtk::PropagationPhase::None);
             }
         }
+        wv.set_input_method_context(Some(&osk::OskContext::new(&wv)));
         let ink = ink::InkView::new();
         pen::install(&wv, &ink);
+        textsel::install(&wv);
         let overlay = gtk::Overlay::builder().child(&wv).build();
         overlay.add_overlay(&ink);
         wv.load_uri("app://localhost/");

@@ -31,6 +31,12 @@ Drawings are `.excalidraw` files in `~/Documents/Excalidraw` by default (or `~/E
 - Other tools (shapes, arrows, eraser, panning) send pen moves to the page, merged to one per screen frame.
 - Two-finger pinch zooms the canvas, including while drawing with the pencil in pen mode. WebKit's own whole-page pinch zoom is switched off (`shell/src/main.rs`), and `vite.config.ts` removes the Excalidraw rule that blocks pinch zoom in pen mode.
 
+## Text fields
+
+- **On-screen keyboard** (`shell/src/osk.rs`): WebKitGTK 2.54.3 never asks GNOME for its on-screen keyboard, and 2.54.4 skips fields focused by scripts, which is how pen taps reach the page. The app uses its own copy of WebKit's GTK input method context that asks for the keyboard whenever a text field gets focus, and passes the keyboard's Backspace on to the page.
+- **Pen in text fields** (`shell/src/pen.rs`): a pen press on the focused text field goes to WebKit unchanged, so the pen places the caret and selects text like a finger. A pen tap there also brings back a dismissed keyboard.
+- **Android-style selection** (`shell/src/textsel.js`, `shell/src/textsel.rs`): hold still on text for half a second to select a word and get a Cut / Copy / Paste / Select all bar; it also appears after drag-selecting. The buttons run WebKit's own editing commands, because the page's clipboard API refuses pen taps.
+
 ## Build
 
 ```sh
