@@ -55,7 +55,9 @@ fn serve(req: &webkit6::URISchemeRequest) {
 
 fn main() -> glib::ExitCode {
     let app = gtk::Application::new(Some("com.andrew.excalidraw-desktop"), Default::default());
-    app.connect_activate(|app| {
+    // `--kiosk`: fullscreen, no title bar. GTK rejects unknown options, so it is read here.
+    let kiosk = std::env::args().skip(1).any(|a| a == "--kiosk");
+    app.connect_activate(move |app| {
         let ctx = webkit6::WebContext::default().expect("no default WebContext");
         ctx.register_uri_scheme("app", serve);
         if let Some(sec) = ctx.security_manager() {
@@ -108,7 +110,10 @@ fn main() -> glib::ExitCode {
             );
             glib::Propagation::Stop
         });
+        if kiosk {
+            window.fullscreen();
+        }
         window.present();
     });
-    app.run()
+    app.run_with_args(&[] as &[&str])
 }
